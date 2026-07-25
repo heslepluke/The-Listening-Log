@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Listening Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1b1917">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png" type="image/png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Listening Log">
+<style>
+  :root{
+    --bg-base:#1b1917;
+    --bg-panel:#242120;
+    --bg-panel-alt:#2c2825;
+    --bg-input:#191715;
+    --hairline:#443e37;
+    --hairline-soft:#332f2a;
+    --text-primary:#f1ece2;
+    --text-secondary:#a89d8c;
+    --text-dim:#6f6558;
+    --accent:#d9a441;
+    --accent-dim:#8a6b2e;
+    --record:#b0452f;
+    --record-bright:#d5573a;
+    --tier-green:#6fa85c;
+    --tier-amber:#d9a441;
+    --tier-orange:#c9762e;
+    --tier-red:#b0452f;
+    --radius:3px;
+    --font-display:'Bebas Neue', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg-base);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,0.025) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--text-primary);
+    font-family:var(--font-body);
+    min-height:100vh;
+  }
+  .app{max-width:1180px;margin:0 auto;padding:22px 20px 60px;}
+
+  /* ---- Header / nav ---- */
+  header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;border-bottom:1px solid var(--hairline);padding-bottom:16px;margin-bottom:20px;}
+  .brand h1{
+    font-family:var(--font-display);
+    font-size:38px;
+    letter-spacing:1.5px;
+    margin:0;
+    line-height:0.9;
+    color:var(--text-primary);
+  }
+  .brand .sub{font-family:var(--font-mono);font-size:11px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;margin-top:4px;}
+
+  nav.deck{display:flex;gap:6px;background:var(--bg-panel);border:1px solid var(--hairline);border-radius:var(--radius);padding:5px;}
+  .deck button{
+    font-family:var(--font-display);
+    font-size:15px;
+    letter-spacing:1.5px;
+    background:transparent;
+    border:none;
+    color:var(--text-secondary);
+    padding:9px 16px;
+    border-radius:2px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    transition:background .15s, color .15s;
+  }
+  .deck button .led{width:6px;height:6px;border-radius:50%;background:var(--hairline);transition:background .15s, box-shadow .15s;}
+  .deck button.active{background:var(--bg-panel-alt);color:var(--text-primary);}
+  .deck button.active .led{background:var(--accent);box-shadow:0 0 6px var(--accent);}
+  .deck button:hover{color:var(--text-primary);}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  h2.section-title{font-family:var(--font-display);font-size:22px;letter-spacing:1.5px;margin:0 0 14px;color:var(--text-primary);}
+  h3.sub-title{font-family:var(--font-display);font-size:16px;letter-spacing:1.2px;margin:0 0 10px;color:var(--text-secondary);}
+
+  /* ---- Shared form elements ---- */
+  label{font-family:var(--font-mono);font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);display:block;margin-bottom:5px;}
+  input[type=text], input[type=number], textarea, select{
+    width:100%;
+    background:var(--bg-input);
+    border:1px solid var(--hairline);
+    color:var(--text-primary);
+    font-family:var(--font-body);
+    font-size:14px;
+    padding:9px 10px;
+    border-radius:var(--radius);
+    outline:none;
+  }
+  input[type=text]:focus, input[type=number]:focus, textarea:focus, select:focus{border-color:var(--accent);}
+  textarea{resize:vertical;min-height:56px;font-family:var(--font-body);}
+  .field{margin-bottom:14px;}
+  .row{display:flex;gap:12px;flex-wrap:wrap;}
+  .row.row-center{justify-content:center;}
+  .row > .field{flex:1;min-width:150px;}
+
+  .toggle-group{display:flex;gap:8px;margin-bottom:16px;}
+  .toggle-group button{
+    flex:1;
+    font-family:var(--font-display);
+    font-size:16px;
+    letter-spacing:1.5px;
+    padding:11px;
+    background:var(--bg-panel-alt);
+    border:1px solid var(--hairline);
+    color:var(--text-secondary);
+    border-radius:var(--radius);
+    cursor:pointer;
+  }
+  .toggle-group button.active{background:var(--accent-dim);border-color:var(--accent);color:#fff8ec;}
+
+  .card-panel{background:var(--bg-panel);border:1px solid var(--hairline);border-radius:var(--radius);padding:18px;}
+
+  /* mood chips */
+  .chip-field{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:6px;}
+  .chip{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    padding:6px 11px;
+    border-radius:14px;
+    border:1px solid var(--hairline);
+    background:var(--bg-input);
+    color:var(--text-secondary);
+    cursor:pointer;
+    user-select:none;
+  }
+  .chip.selected{background:var(--accent);border-color:var(--accent);color:#221a0c;}
+  .add-inline{display:flex;gap:6px;margin-top:4px;}
+  .add-inline input{flex:1;}
+  .btn-mini{
+    font-family:var(--font-mono);
+    font-size:11px;
+    background:var(--bg-panel-alt);
+    border:1px solid var(--hairline);
+    color:var(--text-secondary);
+    padding:7px 10px;
+    border-radius:var(--radius);
+    cursor:pointer;
+  }
+  .btn-mini:hover{color:var(--text-primary);border-color:var(--accent-dim);}
+  .btn-mini.btn-danger{margin-left:8px;}
+  .btn-mini.btn-danger:hover{color:var(--record-bright);border-color:var(--record);}
+
+  /* select with add-new */
+  .select-wrap{display:flex;gap:6px;}
+  .select-wrap select{flex:1;}
+
+  /* multi-select dropdown */
+  .multiselect{position:relative;}
+  .multiselect-trigger{
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:var(--bg-input);
+    border:1px solid var(--hairline);
+    color:var(--text-primary);
+    font-family:var(--font-body);
+    font-size:14px;
+    padding:9px 10px;
+    border-radius:var(--radius);
+    cursor:pointer;
+    text-align:left;
+  }
+  .multiselect-trigger:hover{border-color:var(--accent-dim);}
+  .multiselect.open .multiselect-trigger{border-color:var(--accent);}
+  .multiselect-trigger .ms-caret{color:var(--text-dim);font-size:11px;margin-left:8px;flex-shrink:0;transition:transform .15s;}
+  .multiselect.open .multiselect-trigger .ms-caret{transform:rotate(180deg);}
+  #genreTriggerLabel, #subgenreTriggerLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .multiselect-panel{
+    display:none;
+    position:absolute;
+    top:calc(100% + 4px);
+    left:0;right:0;
+    background:var(--bg-panel-alt);
+    border:1px solid var(--hairline);
+    border-radius:var(--radius);
+    padding:8px;
+    z-index:20;
+    box-shadow:0 10px 24px rgba(0,0,0,0.45);
+  }
+  .multiselect.open .multiselect-panel{display:block;}
+  .multiselect-options{max-height:220px;overflow-y:auto;}
+  .multiselect-option{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:7px 6px;
+    border-radius:2px;
+    cursor:pointer;
+    font-size:13px;
+    color:var(--text-secondary);
+  }
+  .multiselect-option:hover{background:var(--bg-input);}
+  .multiselect-option.checked{color:var(--text-primary);}
+  .multiselect-option input[type=checkbox]{
+    accent-color:var(--accent);
+    width:14px;height:14px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .multiselect .add-inline{margin-top:8px;padding-top:8px;border-top:1px solid var(--hairline-soft);}
+
+  /* track rows */
+  .track-row{display:grid;grid-template-columns:26px 1fr 150px 1fr 32px;gap:8px;align-items:center;margin-bottom:8px;}
+  .track-row > *{min-width:0;}
+  .track-row input, .track-row textarea{font-size:13px;padding:7px 9px;}
+  .track-row textarea{min-height:38px;}
+  .track-row .rating-slider{justify-content:center;}
+  .track-row .slider-track-wrap{flex:none;width:90px;}
+  .drag-handle{cursor:grab;color:var(--text-dim);display:flex;align-items:center;justify-content:center;height:34px;font-size:14px;letter-spacing:-1px;user-select:none;touch-action:none;}
+  .drag-handle:hover{color:var(--text-secondary);}
+  .track-row.dragging{opacity:0.35;}
+  .track-row.drag-over-top{box-shadow:inset 0 2px 0 var(--accent);}
+  .track-row.drag-over-bottom{box-shadow:inset 0 -2px 0 var(--accent);}
+  .remove-track{background:transparent;border:1px solid var(--hairline);color:var(--text-dim);border-radius:var(--radius);cursor:pointer;height:34px;}
+  .remove-track:hover{color:var(--record-bright);border-color:var(--record);}
+  .track-head{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);display:grid;grid-template-columns:26px 1fr 150px 1fr 32px;gap:8px;margin-bottom:6px;}
+  .track-head span:nth-child(3){text-align:center;}
+
+  .commit-btn{
+    margin-top:18px;
+    width:100%;
+    font-family:var(--font-display);
+    font-size:19px;
+    letter-spacing:2px;
+    padding:16px;
+    background:var(--record);
+    border:1px solid var(--record-bright);
+    color:#fbe9e2;
+    border-radius:var(--radius);
+    cursor:pointer;
+    position:relative;
+    transition:background .15s, transform .05s;
+  }
+  .commit-btn:hover{background:var(--record-bright);}
+  .commit-btn:active{transform:scale(0.996);}
+  .commit-btn .hint{display:block;font-family:var(--font-mono);font-size:10px;letter-spacing:1.5px;color:#f6d9cf;margin-top:3px;text-transform:none;}
+  .commit-btn.armed{background:var(--record-bright);box-shadow:0 0 0 2px rgba(213,87,58,0.35);}
+
+  /* ---- rating slider ---- */
+  .rating-slider{display:flex;align-items:center;gap:10px;min-width:0;}
+  .slider-track-wrap{position:relative;flex:1;min-width:0;height:20px;cursor:pointer;}
+  .slider-track-bg{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:6px;border-radius:3px;background:var(--bg-input);border:1px solid var(--hairline);pointer-events:none;}
+  .slider-fill-visual{position:absolute;left:0;top:50%;transform:translateY(-50%);height:6px;border-radius:3px;width:0%;pointer-events:none;}
+  .slider-thumb-visual{position:absolute;top:50%;left:0%;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid var(--bg-panel);box-shadow:0 0 0 1px var(--hairline);transform:translate(-50%,-50%);pointer-events:none;}
+  .slider-track-wrap input[type=range]{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    margin:0;
+    -webkit-appearance:none;
+    appearance:none;
+    background:transparent;
+    pointer-events:none;
+    z-index:2;
+  }
+  .slider-track-wrap input[type=range]::-webkit-slider-runnable-track{background:transparent;height:20px;}
+  .slider-track-wrap input[type=range]::-moz-range-track{background:transparent;height:20px;border:none;}
+  .slider-track-wrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;background:transparent;border:none;}
+  .slider-track-wrap input[type=range]::-moz-range-thumb{width:16px;height:16px;background:transparent;border:none;}
+  .slider-track-wrap input[type=range]:focus-visible ~ .slider-thumb-visual{box-shadow:0 0 0 3px rgba(217,164,65,0.35), 0 0 0 1px var(--hairline);}
+  .rating-slider .slider-value{
+    font-family:var(--font-mono);
+    font-weight:700;
+    font-size:14px;
+    width:34px;
+    text-align:right;
+    flex-shrink:0;
+  }
+
+  .toast{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+    background:var(--bg-panel-alt);border:1px solid var(--accent);color:var(--text-primary);
+    font-family:var(--font-mono);font-size:12.5px;padding:11px 18px;border-radius:var(--radius);
+    box-shadow:0 6px 20px rgba(0,0,0,0.4);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+
+  /* ---- meter ---- */
+  .meter-wrap{display:flex;align-items:center;gap:9px;min-width:120px;}
+  .meter{flex:1;height:9px;background:var(--bg-input);border:1px solid var(--hairline);border-radius:2px;overflow:hidden;position:relative;}
+  .meter::after{
+    content:"";position:absolute;inset:0;
+    background-image:repeating-linear-gradient(90deg, rgba(0,0,0,0.35) 0 1px, transparent 1px 10%);
+    pointer-events:none;
+  }
+  .meter-fill{height:100%;}
+  .meter-num{font-family:var(--font-mono);font-size:13px;font-weight:700;width:34px;text-align:right;}
+
+  /* ---- cover art ---- */
+  .cover-fetch{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px;}
+  .cover-box{width:96px;height:96px;border-radius:var(--radius);border:1px solid var(--hairline);background:var(--bg-input);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .cover-box img{width:100%;height:100%;object-fit:cover;display:block;}
+  .cover-placeholder{color:var(--text-dim);font-size:28px;}
+  .cover-controls{flex:1;min-width:180px;}
+  .cover-status{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);margin-bottom:6px;min-height:14px;}
+  .cover-controls .add-inline{margin-top:6px;}
+
+  .entry-main{display:flex;align-items:center;gap:12px;min-width:0;flex:1;}
+  .entry-cover{width:72px;height:72px;border-radius:var(--radius);border:1px solid var(--hairline);background:var(--bg-input);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .entry-cover img{width:100%;height:100%;object-fit:cover;display:block;}
+  .entry-cover .cover-placeholder{font-size:20px;}
+
+  .rank-cover{width:30px;height:30px;border-radius:2px;border:1px solid var(--hairline);background:var(--bg-input);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .rank-cover img{width:100%;height:100%;object-fit:cover;display:block;}
+  .rank-cover .cover-placeholder{font-size:11px;}
+
+  /* ---- catalog grid & lightbox ---- */
+  .catalog-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
+  .toolbar-group{display:flex;gap:6px;align-items:center;}
+  .toolbar-label{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-right:2px;}
+  .filter-chip{font-family:var(--font-mono);font-size:11px;padding:6px 11px;border-radius:12px;border:1px solid var(--hairline);background:var(--bg-panel-alt);color:var(--text-secondary);cursor:pointer;}
+  .filter-chip.active{background:var(--accent);border-color:var(--accent);color:#221a0c;}
+  .toolbar-select{width:auto;font-family:var(--font-mono);font-size:11px;padding:7px 8px;}
+  .order-btn{font-family:var(--font-mono);font-size:14px;background:var(--bg-panel-alt);border:1px solid var(--hairline);color:var(--text-secondary);border-radius:var(--radius);padding:6px 10px;cursor:pointer;}
+
+  .catalog-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(148px, 1fr));gap:14px;}
+  .tile{position:relative;aspect-ratio:1/1;border-radius:var(--radius);overflow:hidden;cursor:pointer;background:var(--bg-input);border:1px solid var(--hairline);transition:transform .12s;}
+  .tile:hover{transform:translateY(-3px);}
+  .tile img{width:100%;height:100%;object-fit:cover;display:block;}
+  .tile .cover-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--text-dim);}
+  .tile-type{position:absolute;top:7px;left:7px;font-family:var(--font-mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;background:rgba(20,18,16,0.75);color:var(--text-secondary);padding:2px 7px;border-radius:9px;}
+  .tile-badge{position:absolute;top:7px;right:7px;font-family:var(--font-mono);font-weight:700;font-size:12px;padding:3px 7px;border-radius:9px;background:rgba(20,18,16,0.82);}
+  .tile-overlay{position:absolute;left:0;right:0;bottom:0;padding:22px 9px 8px;background:linear-gradient(to top, rgba(10,9,8,0.94), rgba(10,9,8,0));}
+  .tile-title{font-size:12px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tile-artist{font-family:var(--font-mono);font-size:10px;color:#d8cfc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(10,9,8,0.8);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;}
+  .modal-overlay.show{display:flex;}
+  .modal-content{background:var(--bg-panel);border:1px solid var(--hairline);border-radius:var(--radius);max-width:560px;width:100%;max-height:86vh;overflow-y:auto;padding:24px;position:relative;}
+  .modal-close{position:absolute;top:12px;right:14px;background:transparent;border:none;color:var(--text-dim);font-size:22px;cursor:pointer;line-height:1;}
+  .modal-close:hover{color:var(--text-primary);}
+  .modal-cover{width:150px;height:150px;border-radius:var(--radius);border:1px solid var(--hairline);overflow:hidden;background:var(--bg-input);display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+  .modal-cover img{width:100%;height:100%;object-fit:cover;}
+  .modal-cover .cover-placeholder{font-size:36px;color:var(--text-dim);}
+  .modal-title{font-weight:700;font-size:19px;color:var(--text-primary);}
+  .modal-sub{font-family:var(--font-mono);font-size:11.5px;color:var(--text-dim);margin-top:4px;}
+
+  /* ---- catalog layout ---- */
+  .catalog-layout{display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start;}
+  @media (max-width:860px){.catalog-layout{grid-template-columns:1fr;}}
+
+  .entry-card{
+    background:var(--bg-panel);
+    border:1px solid var(--hairline);
+    border-left:4px solid var(--tier-amber);
+    border-radius:var(--radius);
+    padding:12px 14px;
+    margin-bottom:9px;
+  }
+  .entry-top{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;}
+  .entry-title-block{min-width:0;}
+  .entry-title{font-weight:600;font-size:14.5px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .entry-sub{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);margin-top:2px;}
+  .entry-tag{display:inline-block;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--text-dim);border:1px solid var(--hairline-soft);border-radius:9px;padding:1px 7px;margin-right:5px;}
+  .caret{color:var(--text-dim);font-size:11px;transition:transform .15s;}
+  .entry-card.open .caret{transform:rotate(90deg);}
+  .entry-detail{display:none;margin-top:11px;border-top:1px solid var(--hairline-soft);padding-top:10px;}
+  .entry-card.open .entry-detail{display:block;}
+  .entry-notes{font-size:12.5px;color:var(--text-secondary);margin-top:6px;line-height:1.5;}
+  .track-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--hairline-soft);}
+  .track-item:last-child{border-bottom:none;}
+  .track-item .t-name{font-size:13px;color:var(--text-primary);}
+  .track-item .t-notes{font-size:11.5px;color:var(--text-dim);margin-top:1px;}
+
+  .side-panel{background:var(--bg-panel);border:1px solid var(--hairline);border-radius:var(--radius);padding:14px;margin-bottom:14px;}
+  .rank-row{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--hairline-soft);}
+  .rank-row:last-child{border-bottom:none;}
+  .rank-num{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);width:18px;}
+  .rank-info{flex:1;min-width:0;}
+  .rank-title{font-size:12.5px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rank-artist{font-family:var(--font-mono);font-size:10px;color:var(--text-dim);}
+  .rank-score{font-family:var(--font-mono);font-weight:700;font-size:12.5px;}
+
+  .empty-note{font-family:var(--font-mono);font-size:12px;color:var(--text-dim);padding:20px 0;text-align:center;}
+
+  /* ---- search ---- */
+  .search-input-wrap{position:relative;margin-bottom:18px;}
+  .search-input-wrap input{
+    font-family:var(--font-mono);
+    font-size:16px;
+    padding:14px 14px 14px 40px;
+    background:var(--bg-input);
+  }
+  .search-input-wrap .icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-dim);font-size:15px;}
+  .search-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:18px;}
+  .search-filters .multiselect{width:200px;}
+  .multiselect-trigger.small{padding:7px 10px;font-size:12.5px;}
+  .result-hint{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);margin-bottom:2px;}
+
+  ::placeholder{color:var(--text-dim);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <h1>THE LISTENING LOG</h1>
+      <div class="sub">Album &amp; Track Rating Console</div>
+    </div>
+    <nav class="deck">
+      <button data-view="search" class="active"><span class="led"></span>Search</button>
+      <button data-view="rate"><span class="led"></span>Rate New</button>
+      <button data-view="catalog"><span class="led"></span>Catalog</button>
+    </nav>
+  </header>
+
+  <!-- SEARCH VIEW -->
+  <section class="view active" id="view-search">
+    <h2 class="section-title">Search the Log</h2>
+    <div class="search-input-wrap">
+      <span class="icon">&#9679;</span>
+      <input type="text" id="searchInput" placeholder="Search by artist, album, or song title...">
+    </div>
+    <div class="search-filters">
+      <div class="multiselect" id="searchGenreMultiselect">
+        <button type="button" class="multiselect-trigger small" id="searchGenreTrigger">
+          <span id="searchGenreTriggerLabel">Filter by genre...</span>
+          <span class="ms-caret">&#9662;</span>
+        </button>
+        <div class="multiselect-panel" id="searchGenrePanel">
+          <div class="multiselect-options" id="searchGenreOptions"></div>
+        </div>
+      </div>
+      <div class="multiselect" id="searchMoodMultiselect">
+        <button type="button" class="multiselect-trigger small" id="searchMoodTrigger">
+          <span id="searchMoodTriggerLabel">Filter by mood...</span>
+          <span class="ms-caret">&#9662;</span>
+        </button>
+        <div class="multiselect-panel" id="searchMoodPanel">
+          <div class="multiselect-options" id="searchMoodOptions"></div>
+        </div>
+      </div>
+      <button class="btn-mini" id="clearSearchFiltersBtn" type="button" style="display:none;">Clear filters</button>
+    </div>
+    <div id="searchResults"></div>
+  </section>
+
+  <!-- RATE NEW VIEW -->
+  <section class="view" id="view-rate">
+    <h2 class="section-title">Rate Something</h2>
+    <div class="card-panel">
+      <div class="toggle-group" id="typeToggle">
+        <button data-type="album" class="active">Album</button>
+        <button data-type="song">Song</button>
+      </div>
+
+      <!-- Song sub-toggle -->
+      <div id="songSubToggle" class="toggle-group">
+        <button data-subtype="single" class="active">Single</button>
+        <button data-subtype="partOfAlbum">Part of an Album</button>
+      </div>
+
+      <div id="albumOfSongField" class="field" style="display:none;">
+        <label>Album Name</label>
+        <input type="text" id="songAlbumName" placeholder="e.g. Random Access Memories">
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label id="titleLabel">Album Title</label>
+          <input type="text" id="entryTitle" placeholder="Title">
+        </div>
+        <div class="field">
+          <label>Artist</label>
+          <input type="text" id="entryArtist" placeholder="Artist">
+        </div>
+      </div>
+
+      <div id="albumRatingTop" style="display:none;">
+        <div class="row">
+          <div class="field" style="max-width:260px;">
+            <label>Overall Rating (0.0&ndash;10.0)</label>
+            <div class="rating-slider">
+              <div class="slider-track-wrap">
+                <input type="range" id="albumRating" min="0" max="10" step="0.1" value="0">
+                <div class="slider-track-bg"></div>
+                <div class="slider-fill-visual"></div>
+                <div class="slider-thumb-visual"></div>
+              </div>
+              <span class="slider-value" id="albumRatingValue">0.0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cover-fetch">
+        <div class="cover-box" id="coverBox">
+          <span class="cover-placeholder" id="coverPlaceholder">&#9835;</span>
+          <img id="coverImg" style="display:none;" alt="">
+        </div>
+        <div class="cover-controls">
+          <label>Cover Art</label>
+          <div class="cover-status" id="coverStatus">Fill in title &amp; artist to auto-fetch.</div>
+          <div class="add-inline">
+            <input type="text" id="manualCoverUrl" placeholder="Paste image URL to override...">
+            <button class="btn-mini" id="useCoverUrlBtn" type="button">Use</button>
+          </div>
+          <div class="add-inline">
+            <button class="btn-mini" id="retryCoverBtn" type="button">Retry Auto-fetch</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Genres</label>
+        <div class="multiselect" id="genreMultiselect">
+          <button type="button" class="multiselect-trigger" id="genreTrigger">
+            <span id="genreTriggerLabel">Select genres...</span>
+            <span class="ms-caret">&#9662;</span>
+          </button>
+          <div class="multiselect-panel" id="genrePanel">
+            <div class="multiselect-options" id="genreOptions"></div>
+            <div class="add-inline">
+              <input type="text" id="newGenreInput" placeholder="Add a new genre...">
+              <button class="btn-mini" id="addGenreBtn" type="button">+ Add</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Subgenre</label>
+          <div class="multiselect" id="subgenreMultiselect">
+            <button type="button" class="multiselect-trigger" id="subgenreTrigger">
+              <span id="subgenreTriggerLabel">Select subgenres...</span>
+              <span class="ms-caret">&#9662;</span>
+            </button>
+            <div class="multiselect-panel" id="subgenrePanel">
+              <div class="multiselect-options" id="subgenreOptions"></div>
+              <div class="add-inline">
+                <input type="text" id="newSubgenreInput" placeholder="Add a new subgenre...">
+                <button class="btn-mini" id="addSubgenreBtn" type="button">+ Add</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Release Year</label>
+          <input type="number" id="entryYear" placeholder="e.g. 2013">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Mood / Context Tags</label>
+        <div class="chip-field" id="moodChips"></div>
+        <div class="add-inline">
+          <input type="text" id="newMoodInput" placeholder="Add a new mood tag...">
+          <button class="btn-mini" id="addMoodBtn">+ Add</button>
+        </div>
+      </div>
+
+      <!-- SONG-ONLY (single/part-of-album) rating fields -->
+      <div id="songRatingFields">
+        <div class="row row-center">
+          <div class="field" style="max-width:260px;">
+            <label>Rating (0.0&ndash;10.0)</label>
+            <div class="rating-slider">
+              <div class="slider-track-wrap">
+                <input type="range" id="songRating" min="0" max="10" step="0.1" value="0">
+                <div class="slider-track-bg"></div>
+                <div class="slider-fill-visual"></div>
+                <div class="slider-thumb-visual"></div>
+              </div>
+              <span class="slider-value" id="songRatingValue">0.0</span>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <textarea id="songNotes" placeholder="Thoughts on this track..."></textarea>
+        </div>
+      </div>
+
+      <!-- ALBUM-ONLY fields -->
+      <div id="albumOnlyFields" style="display:none;">
+        <h3 class="sub-title" style="margin-top:18px;">Tracklist</h3>
+        <div class="track-head">
+          <span></span><span>Track Title</span><span>Rating</span><span>Notes</span><span></span>
+        </div>
+        <div id="trackList"></div>
+        <button class="btn-mini" id="addTrackBtn" type="button">+ Add Track</button>
+
+        <h3 class="sub-title" style="margin-top:20px;">Conclusion Notes</h3>
+        <div class="field">
+          <textarea id="albumNotes" placeholder="Overall thoughts on the album..."></textarea>
+        </div>
+      </div>
+
+      <button class="commit-btn" id="commitBtn">
+        <span id="commitLabel">TRANSFER TO CATALOG</span>
+        <span class="hint" id="commitHint">double-click to confirm &mdash; this is deliberate, not a misclick guard for nothing</span>
+      </button>
+      <button type="button" class="btn-mini" id="cancelEditBtn" style="display:none;margin-top:10px;">Cancel Edit</button>
+    </div>
+  </section>
+
+  <!-- CATALOG VIEW -->
+  <section class="view" id="view-catalog">
+    <h2 class="section-title">Catalog</h2>
+    <div class="catalog-toolbar">
+      <div class="toolbar-group">
+        <span class="toolbar-label">Show</span>
+        <button class="filter-chip active" data-filter="all">All</button>
+        <button class="filter-chip" data-filter="album">Albums</button>
+        <button class="filter-chip" data-filter="song">Songs</button>
+      </div>
+      <div class="toolbar-group">
+        <span class="toolbar-label">Sort</span>
+        <select class="toolbar-select" id="sortSelect">
+          <option value="date">Date Added</option>
+          <option value="rating">Rating</option>
+          <option value="artist">Artist</option>
+        </select>
+        <button class="order-btn" id="orderBtn" title="Toggle order">&#8593;</button>
+      </div>
+      <div class="toolbar-group">
+        <button class="btn-mini" id="exportBtn" type="button">Export Backup</button>
+        <button class="btn-mini" id="importBtn" type="button">Import Backup</button>
+        <input type="file" id="importFileInput" accept="application/json" style="display:none;">
+      </div>
+    </div>
+    <div class="catalog-layout">
+      <div id="catalogList" class="catalog-grid"></div>
+      <div>
+        <div class="side-panel">
+          <h3 class="sub-title">Top Albums</h3>
+          <div id="topAlbums"></div>
+        </div>
+        <div class="side-panel">
+          <h3 class="sub-title">Top Songs</h3>
+          <div id="topSongs"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-content" id="modalContent"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const DEFAULT_GENRES = ["Rock","Pop","Hip-Hop","R&B","Electronic","Jazz","Classical","Country","Folk","Metal","Indie","Punk","Soul","Funk","Reggae","Blues","Alternative","K-Pop","Latin","Experimental"];
+  const DEFAULT_MOODS = ["Workout","Chill","Focus","Driving","Late Night","Party","Melancholy","Nostalgic","Hype","Romantic","Rainy Day","Road Trip"];
+  const DEFAULT_SUBGENRES = {
+    "Rock": ["Classic Rock","Alternative Rock","Indie Rock","Punk Rock","Hard Rock","Progressive Rock","Psychedelic Rock","Garage Rock","Post-Rock","Southern Rock"],
+    "Pop": ["Synth-pop","Dream Pop","Indie Pop","Dance-Pop","Electropop","Power Pop","Art Pop","Bedroom Pop","Teen Pop"],
+    "Hip-Hop": ["Trap","Boom Bap","Conscious Hip-Hop","Drill","Cloud Rap","Gangsta Rap","Old School Hip-Hop","Alternative Hip-Hop"],
+    "R&B": ["Contemporary R&B","Neo-Soul","Quiet Storm","New Jack Swing","Alternative R&B"],
+    "Electronic": ["House","Techno","Trance","Drum and Bass","Dubstep","Ambient","IDM","Synthwave","Breakbeat"],
+    "Jazz": ["Bebop","Smooth Jazz","Free Jazz","Cool Jazz","Fusion","Swing","Latin Jazz","Modal Jazz"],
+    "Classical": ["Baroque","Romantic","Contemporary Classical","Minimalism","Opera","Chamber Music"],
+    "Country": ["Outlaw Country","Bluegrass","Country Pop","Alt-Country","Honky Tonk","Country Rock"],
+    "Folk": ["Traditional Folk","Indie Folk","Folk Rock","Contemporary Folk","Americana"],
+    "Metal": ["Heavy Metal","Thrash Metal","Death Metal","Black Metal","Doom Metal","Metalcore","Power Metal","Nu Metal"],
+    "Indie": ["Indie Rock","Indie Pop","Indie Folk","Lo-fi","Shoegaze","Dream Pop"],
+    "Punk": ["Pop Punk","Hardcore Punk","Post-Punk","Ska Punk","Punk Rock"],
+    "Soul": ["Northern Soul","Southern Soul","Neo-Soul","Motown"],
+    "Funk": ["P-Funk","Funk Rock","Go-Go","Boogie"],
+    "Reggae": ["Roots Reggae","Dancehall","Ska","Dub","Reggaeton"],
+    "Blues": ["Delta Blues","Chicago Blues","Electric Blues","Blues Rock"],
+    "Alternative": ["Alt-Rock","Grunge","Britpop","Post-Punk Revival"],
+    "K-Pop": ["Idol Pop","K-Hip-Hop","K-R&B","K-Ballad"],
+    "Latin": ["Reggaeton","Salsa","Bachata","Latin Pop","Cumbia","Latin Trap"],
+    "Experimental": ["Noise","Avant-Garde","Drone","Musique Concrete"]
+  };
+
+  let entries = [];
+  let tags = { genres: [...DEFAULT_GENRES], moods: [...DEFAULT_MOODS], subgenres: JSON.parse(JSON.stringify(DEFAULT_SUBGENRES)) };
+  let selectedMoods = [];
+  let selectedGenres = [];
+  let selectedSubgenres = [];
+  let searchGenreFilter = [];
+  let searchMoodFilter = [];
+  let entryType = "album";   // 'album' | 'song'
+  let songSubtype = "single"; // 'single' | 'partOfAlbum'
+  let trackIdCounter = 0;
+  let currentCoverUrl = '';
+  let catalogFilter = 'all';   // 'all' | 'album' | 'song'
+  let catalogSort = 'date';    // 'date' | 'rating' | 'artist'
+  let catalogOrder = 'asc';    // 'asc' | 'desc'
+  let editingId = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function setCover(url, statusMsg){
+    currentCoverUrl = url || '';
+    const img = $('coverImg');
+    const placeholder = $('coverPlaceholder');
+    if(currentCoverUrl){
+      img.src = currentCoverUrl;
+      img.style.display = 'block';
+      placeholder.style.display = 'none';
+    } else {
+      img.style.display = 'none';
+      placeholder.style.display = 'block';
+    }
+    $('manualCoverUrl').value = currentCoverUrl;
+    if(statusMsg) $('coverStatus').textContent = statusMsg;
+  }
+
+  async function fetchCoverArt(term, entity){
+    try{
+      const query = encodeURIComponent(term);
+      const url = `https://itunes.apple.com/search?term=${query}&entity=${entity}&limit=1`;
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('bad response');
+      const data = await res.json();
+      if(data.results && data.results.length){
+        let art = data.results[0].artworkUrl100 || '';
+        art = art.replace('100x100bb', '600x600bb');
+        return art;
+      }
+      return '';
+    }catch(err){
+      return null; // null = fetch failed outright, '' = no results
+    }
+  }
+
+  async function attemptAutoFetch(){
+    const title = $('entryTitle').value.trim();
+    const artist = $('entryArtist').value.trim();
+    if(!title || !artist) return;
+    $('coverStatus').textContent = 'Searching for cover art...';
+    const entity = entryType === 'album' ? 'album' : 'song';
+    const result = await fetchCoverArt(`${artist} ${title}`, entity);
+    if(result === null){
+      $('coverStatus').textContent = 'Auto-fetch unavailable right now — paste a URL manually below.';
+    } else if(result === ''){
+      $('coverStatus').textContent = 'No match found — paste a URL manually if you have one.';
+    } else {
+      setCover(result, 'Cover found. Wrong one? Paste a URL to override.');
+    }
+  }
+
+  $('entryTitle').addEventListener('blur', attemptAutoFetch);
+  $('entryArtist').addEventListener('blur', attemptAutoFetch);
+  $('retryCoverBtn').addEventListener('click', attemptAutoFetch);
+  $('useCoverUrlBtn').addEventListener('click', ()=>{
+    const val = $('manualCoverUrl').value.trim();
+    if(val) setCover(val, 'Custom cover set.');
+  });
+
+  // ---------- storage ----------
+  async function loadData(){
+    try{
+      const e = await window.storage.get('catalog-entries', false);
+      if(e && e.value) entries = JSON.parse(e.value);
+    }catch(err){ entries = []; }
+    try{
+      const t = await window.storage.get('tag-lists', false);
+      if(t && t.value){
+        const parsed = JSON.parse(t.value);
+        tags.genres = Array.from(new Set([...DEFAULT_GENRES, ...(parsed.genres||[])]));
+        tags.moods = Array.from(new Set([...DEFAULT_MOODS, ...(parsed.moods||[])]));
+        tags.subgenres = mergeSubgenres(DEFAULT_SUBGENRES, parsed.subgenres || {});
+      }
+    }catch(err){ /* keep defaults */ }
+    renderGenreChips();
+    renderSubgenreSelect();
+    renderMoodChips();
+    renderSearchFilterOptions();
+    renderCatalog();
+  }
+
+  function mergeSubgenres(defaults, saved){
+    const merged = {};
+    Object.keys(defaults).forEach(g=> merged[g] = [...defaults[g]]);
+    Object.keys(saved).forEach(g=>{
+      merged[g] = Array.from(new Set([...(merged[g]||[]), ...saved[g]]));
+    });
+    return merged;
+  }
+
+  async function saveEntries(){
+    try{ await window.storage.set('catalog-entries', JSON.stringify(entries), false); }
+    catch(err){ console.error('save entries failed', err); }
+  }
+  async function saveTags(){
+    try{ await window.storage.set('tag-lists', JSON.stringify(tags), false); }
+    catch(err){ console.error('save tags failed', err); }
+  }
+
+  // ---------- nav ----------
+  document.querySelectorAll('.deck button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.deck button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      $('view-' + btn.dataset.view).classList.add('active');
+      if(btn.dataset.view === 'catalog') renderCatalog();
+    });
+  });
+
+  // ---------- type toggles ----------
+  $('typeToggle').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    entryType = btn.dataset.type;
+    document.querySelectorAll('#typeToggle button').forEach(b=>b.classList.toggle('active', b===btn));
+    updateFormMode();
+  });
+  $('songSubToggle').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    songSubtype = btn.dataset.subtype;
+    document.querySelectorAll('#songSubToggle button').forEach(b=>b.classList.toggle('active', b===btn));
+    $('albumOfSongField').style.display = songSubtype === 'partOfAlbum' ? 'block' : 'none';
+  });
+
+  function updateFormMode(){
+    const isAlbum = entryType === 'album';
+    $('songSubToggle').style.display = isAlbum ? 'none' : 'flex';
+    $('albumOfSongField').style.display = (!isAlbum && songSubtype==='partOfAlbum') ? 'block' : 'none';
+    $('songRatingFields').style.display = isAlbum ? 'none' : 'block';
+    $('albumRatingTop').style.display = isAlbum ? 'block' : 'none';
+    $('albumOnlyFields').style.display = isAlbum ? 'block' : 'none';
+    $('titleLabel').textContent = isAlbum ? 'Album Title' : 'Song Title';
+    if(isAlbum && $('trackList').children.length === 0){ addTrackRow(); }
+  }
+
+  // ---------- genre dropdown multi-select ----------
+  function renderGenreOptions(){
+    const wrap = $('genreOptions');
+    wrap.innerHTML = '';
+    tags.genres.forEach(g=>{
+      const opt = document.createElement('label');
+      opt.className = 'multiselect-option' + (selectedGenres.includes(g) ? ' checked' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = selectedGenres.includes(g);
+      cb.addEventListener('change', ()=>{
+        if(cb.checked){ if(!selectedGenres.includes(g)) selectedGenres.push(g); }
+        else { selectedGenres = selectedGenres.filter(x=>x!==g); }
+        opt.classList.toggle('checked', cb.checked);
+        updateGenreTriggerLabel();
+        renderSubgenreSelect();
+      });
+      opt.appendChild(cb);
+      opt.appendChild(document.createTextNode(g));
+      wrap.appendChild(opt);
+    });
+  }
+  function updateGenreTriggerLabel(){
+    $('genreTriggerLabel').textContent = selectedGenres.length ? selectedGenres.join(', ') : 'Select genres...';
+  }
+  function renderGenreChips(){
+    renderGenreOptions();
+    updateGenreTriggerLabel();
+  }
+  $('genreTrigger').addEventListener('click', (e)=>{
+    e.stopPropagation();
+    $('genreMultiselect').classList.toggle('open');
+  });
+  document.addEventListener('click', (e)=>{
+    const ms = $('genreMultiselect');
+    if(ms.classList.contains('open') && !ms.contains(e.target)){
+      ms.classList.remove('open');
+    }
+  });
+  $('addGenreBtn').addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const val = $('newGenreInput').value.trim();
+    if(!val) return;
+    if(!tags.genres.includes(val)) tags.genres.push(val);
+    if(!tags.subgenres[val]) tags.subgenres[val] = [];
+    if(!selectedGenres.includes(val)) selectedGenres.push(val);
+    $('newGenreInput').value = '';
+    saveTags();
+    renderGenreChips();
+    renderSubgenreSelect();
+    renderSearchFilterOptions();
+  });
+
+  // ---------- subgenre dropdown multi-select (options = union across selected genres) ----------
+  function renderSubgenreSelect(){
+    const list = Array.from(new Set(selectedGenres.flatMap(g => tags.subgenres[g] || [])));
+    selectedSubgenres = selectedSubgenres.filter(sg => list.includes(sg));
+
+    const wrap = $('subgenreOptions');
+    wrap.innerHTML = '';
+    list.forEach(sg=>{
+      const opt = document.createElement('label');
+      opt.className = 'multiselect-option' + (selectedSubgenres.includes(sg) ? ' checked' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = selectedSubgenres.includes(sg);
+      cb.addEventListener('change', ()=>{
+        if(cb.checked){ if(!selectedSubgenres.includes(sg)) selectedSubgenres.push(sg); }
+        else { selectedSubgenres = selectedSubgenres.filter(x=>x!==sg); }
+        opt.classList.toggle('checked', cb.checked);
+        updateSubgenreTriggerLabel();
+      });
+      opt.appendChild(cb);
+      opt.appendChild(document.createTextNode(sg));
+      wrap.appendChild(opt);
+    });
+    updateSubgenreTriggerLabel();
+  }
+  function updateSubgenreTriggerLabel(){
+    $('subgenreTriggerLabel').textContent = selectedSubgenres.length ? selectedSubgenres.join(', ') : 'Select subgenres...';
+  }
+  $('subgenreTrigger').addEventListener('click', (e)=>{
+    e.stopPropagation();
+    $('subgenreMultiselect').classList.toggle('open');
+  });
+  document.addEventListener('click', (e)=>{
+    const ms = $('subgenreMultiselect');
+    if(ms.classList.contains('open') && !ms.contains(e.target)){
+      ms.classList.remove('open');
+    }
+  });
+  $('addSubgenreBtn').addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const val = $('newSubgenreInput').value.trim();
+    if(!val) return;
+    const targets = selectedGenres.length ? selectedGenres : ['Unsorted'];
+    targets.forEach(g=>{
+      if(!tags.subgenres[g]) tags.subgenres[g] = [];
+      if(!tags.subgenres[g].includes(val)) tags.subgenres[g].push(val);
+    });
+    if(targets.includes('Unsorted') && !tags.genres.includes('Unsorted')) tags.genres.push('Unsorted');
+    if(!selectedSubgenres.includes(val)) selectedSubgenres.push(val);
+    $('newSubgenreInput').value = '';
+    saveTags();
+    renderSubgenreSelect();
+  });
+
+  // ---------- mood chips ----------
+  function renderMoodChips(){
+    const wrap = $('moodChips');
+    wrap.innerHTML = '';
+    tags.moods.forEach(m=>{
+      const chip = document.createElement('div');
+      chip.className = 'chip' + (selectedMoods.includes(m) ? ' selected' : '');
+      chip.textContent = m;
+      chip.addEventListener('click', ()=>{
+        if(selectedMoods.includes(m)) selectedMoods = selectedMoods.filter(x=>x!==m);
+        else selectedMoods.push(m);
+        renderMoodChips();
+      });
+      wrap.appendChild(chip);
+    });
+  }
+  $('addMoodBtn').addEventListener('click', ()=>{
+    const val = $('newMoodInput').value.trim();
+    if(!val) return;
+    if(!tags.moods.includes(val)) tags.moods.push(val);
+    selectedMoods.push(val);
+    $('newMoodInput').value = '';
+    saveTags();
+    renderMoodChips();
+    renderSearchFilterOptions();
+  });
+
+  // ---------- track rows ----------
+  function addTrackRow(prefill){
+    const id = 'trk' + (trackIdCounter++);
+    const row = document.createElement('div');
+    row.className = 'track-row';
+    row.dataset.id = id;
+    row.innerHTML = `
+      <div class="drag-handle" draggable="true" title="Drag to reorder">&#8942;&#8942;</div>
+      <input type="text" class="trk-title" placeholder="Track name" value="${prefill && prefill.title ? escapeAttr(prefill.title) : ''}">
+      <div class="rating-slider">
+        <div class="slider-track-wrap">
+          <input type="range" class="trk-rating" min="0" max="10" step="0.1" value="${prefill && prefill.rating!=null ? prefill.rating : 0}">
+          <div class="slider-track-bg"></div>
+          <div class="slider-fill-visual"></div>
+          <div class="slider-thumb-visual"></div>
+        </div>
+        <span class="slider-value trk-rating-value">0.0</span>
+      </div>
+      <textarea class="trk-notes" placeholder="Notes">${prefill && prefill.notes ? prefill.notes : ''}</textarea>
+      <button type="button" class="remove-track">&times;</button>
+    `;
+    row.querySelector('.remove-track').addEventListener('click', ()=> row.remove());
+    $('trackList').appendChild(row);
+    wireRatingSlider(row.querySelector('.trk-rating'), row.querySelector('.trk-rating-value'));
+    wireTrackDrag(row);
+  }
+  $('addTrackBtn').addEventListener('click', ()=> addTrackRow());
+
+  // ---------- drag-to-reorder tracklist ----------
+  let dragSrcRow = null;
+  function wireTrackDrag(row){
+    const handle = row.querySelector('.drag-handle');
+    handle.addEventListener('dragstart', (e)=>{
+      dragSrcRow = row;
+      row.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', row.dataset.id);
+    });
+    handle.addEventListener('dragend', ()=>{
+      row.classList.remove('dragging');
+      $('trackList').querySelectorAll('.track-row').forEach(r=>{
+        r.classList.remove('drag-over-top', 'drag-over-bottom');
+      });
+      dragSrcRow = null;
+    });
+    row.addEventListener('dragover', (e)=>{
+      if(!dragSrcRow || dragSrcRow === row) return;
+      e.preventDefault();
+      const rect = row.getBoundingClientRect();
+      const before = (e.clientY - rect.top) < rect.height / 2;
+      row.classList.toggle('drag-over-top', before);
+      row.classList.toggle('drag-over-bottom', !before);
+    });
+    row.addEventListener('dragleave', ()=>{
+      row.classList.remove('drag-over-top', 'drag-over-bottom');
+    });
+    row.addEventListener('drop', (e)=>{
+      if(!dragSrcRow || dragSrcRow === row) return;
+      e.preventDefault();
+      const rect = row.getBoundingClientRect();
+      const before = (e.clientY - rect.top) < rect.height / 2;
+      row.classList.remove('drag-over-top', 'drag-over-bottom');
+      if(before){
+        row.parentNode.insertBefore(dragSrcRow, row);
+      } else {
+        row.parentNode.insertBefore(dragSrcRow, row.nextSibling);
+      }
+    });
+  }
+
+  document.querySelectorAll('.filter-chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      catalogFilter = chip.dataset.filter;
+      document.querySelectorAll('.filter-chip').forEach(c=>c.classList.toggle('active', c===chip));
+      renderCatalog();
+    });
+  });
+  $('sortSelect').addEventListener('change', (e)=>{ catalogSort = e.target.value; renderCatalog(); });
+  $('orderBtn').addEventListener('click', ()=>{
+    catalogOrder = catalogOrder === 'asc' ? 'desc' : 'asc';
+    $('orderBtn').innerHTML = catalogOrder === 'asc' ? '&#8593;' : '&#8595;';
+    renderCatalog();
+  });
+
+  // ---------- export / import backup ----------
+  $('exportBtn').addEventListener('click', ()=>{
+    const payload = { entries, tags, exportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'listening-log-backup-' + new Date().toISOString().slice(0,10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Backup exported.');
+  });
+
+  $('importBtn').addEventListener('click', ()=> $('importFileInput').click());
+  $('importFileInput').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = async ()=>{
+      try{
+        const data = JSON.parse(reader.result);
+        if(!data.entries || !Array.isArray(data.entries)){
+          showToast('That file doesn\'t look like a valid backup.');
+          return;
+        }
+        if(!confirm('Importing will replace all ' + entries.length + ' current ratings with ' + data.entries.length + ' from this backup. Continue?')){
+          return;
+        }
+        entries = data.entries;
+        if(data.tags){
+          tags.genres = Array.from(new Set([...DEFAULT_GENRES, ...(data.tags.genres || [])]));
+          tags.moods = Array.from(new Set([...DEFAULT_MOODS, ...(data.tags.moods || [])]));
+          tags.subgenres = mergeSubgenres(DEFAULT_SUBGENRES, data.tags.subgenres || {});
+        }
+        await saveEntries();
+        await saveTags();
+        renderGenreChips();
+        renderMoodChips();
+        renderSubgenreSelect();
+        renderCatalog();
+        showToast('Backup imported — ' + entries.length + ' entries loaded.');
+      }catch(err){
+        showToast('Could not read that file.');
+      }
+      $('importFileInput').value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  $('modalOverlay').addEventListener('click', (e)=>{ if(e.target.id === 'modalOverlay') closeModal(); });
+  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeModal(); });
+
+  function escapeAttr(s){ return String(s).replace(/"/g,'&quot;'); }
+  function escapeHtml(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ---------- tier color ----------
+  function genreDisplay(e){
+    if(e.genres && e.genres.length) return e.genres.join(', ');
+    return e.genre || '';
+  }
+  function subgenreDisplay(e){
+    if(e.subgenres && e.subgenres.length) return e.subgenres.join(', ');
+    return e.subgenre || '';
+  }
+
+  function tierColor(rating){
+    if(rating >= 9.0) return getCss('--tier-green');
+    if(rating >= 7.5) return getCss('--tier-amber');
+    if(rating >= 6.0) return getCss('--tier-orange');
+    return getCss('--tier-red');
+  }
+  function getCss(varName){
+    return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+  }
+
+  function meterHTML(rating){
+    const r = Math.max(0, Math.min(10, Number(rating) || 0));
+    const color = tierColor(r);
+    return `<div class="meter-wrap">
+      <div class="meter"><div class="meter-fill" style="width:${r*10}%;background:${color};"></div></div>
+      <div class="meter-num" style="color:${color};">${r.toFixed(1)}</div>
+    </div>`;
+  }
+
+  function updateSliderFill(input){
+    const val = parseFloat(input.value) || 0;
+    const min = parseFloat(input.min) || 0;
+    const max = parseFloat(input.max) || 10;
+    const pct = ((val - min) / (max - min)) * 100;
+    const color = tierColor(val);
+    const wrap = input.closest('.slider-track-wrap');
+    if(!wrap) return;
+    const fill = wrap.querySelector('.slider-fill-visual');
+    const thumb = wrap.querySelector('.slider-thumb-visual');
+    if(fill){ fill.style.width = pct + '%'; fill.style.background = color; }
+    if(thumb){ thumb.style.left = pct + '%'; }
+  }
+  function wireCustomDrag(wrap, input){
+    function valueFromClientX(clientX){
+      const rect = wrap.getBoundingClientRect();
+      const min = parseFloat(input.min) || 0;
+      const max = parseFloat(input.max) || 10;
+      const step = parseFloat(input.step) || 0.1;
+      let pct = rect.width > 0 ? (clientX - rect.left) / rect.width : 0;
+      pct = Math.max(0, Math.min(1, pct));
+      let val = min + pct * (max - min);
+      val = Math.round(val / step) * step;
+      val = Math.max(min, Math.min(max, val));
+      return Math.round(val * 100) / 100;
+    }
+    function setFromClientX(clientX){
+      const val = valueFromClientX(clientX);
+      if(parseFloat(input.value) !== val){
+        input.value = val;
+        input.dispatchEvent(new Event('input', {bubbles:true}));
+      }
+    }
+    function onMove(e){
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      setFromClientX(clientX);
+    }
+    function onUp(){
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('touchmove', onMove);
+      document.removeEventListener('touchend', onUp);
+    }
+    wrap.addEventListener('mousedown', (e)=>{
+      input.focus();
+      setFromClientX(e.clientX);
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+      e.preventDefault();
+    });
+    wrap.addEventListener('touchstart', (e)=>{
+      input.focus();
+      setFromClientX(e.touches[0].clientX);
+      document.addEventListener('touchmove', onMove, {passive:false});
+      document.addEventListener('touchend', onUp);
+    }, {passive:true});
+  }
+
+  function wireRatingSlider(input, display){
+    const wrap = input.closest('.slider-track-wrap');
+    const sync = ()=>{
+      const val = parseFloat(input.value) || 0;
+      if(display) display.textContent = val.toFixed(1);
+      updateSliderFill(input);
+    };
+    input.addEventListener('input', sync);
+    if(wrap) wireCustomDrag(wrap, input);
+    sync();
+  }
+  function setSliderValue(input, display, val){
+    input.value = val;
+    if(display) display.textContent = Number(val).toFixed(1);
+    updateSliderFill(input);
+  }
+
+  // ---------- commit (double-click) ----------
+  let armed = false, armTimer = null;
+  const commitBtn = $('commitBtn');
+  commitBtn.addEventListener('dblclick', ()=>{
+    commitEntry();
+  });
+  commitBtn.addEventListener('click', ()=>{
+    commitBtn.classList.add('armed');
+    clearTimeout(armTimer);
+    armTimer = setTimeout(()=> commitBtn.classList.remove('armed'), 700);
+  });
+
+  function commitEntry(){
+    const title = $('entryTitle').value.trim();
+    const artist = $('entryArtist').value.trim();
+    if(!title || !artist){
+      showToast('Title and artist are required.');
+      return false;
+    }
+    const genres = [...selectedGenres];
+    const subgenres = [...selectedSubgenres];
+    const year = $('entryYear').value.trim();
+    const moods = [...selectedMoods];
+
+    let newEntry;
+
+    if(entryType === 'album'){
+      const rows = [...document.querySelectorAll('#trackList .track-row')];
+      const tracks = rows.map(r=>({
+        id: 'trk_' + Math.random().toString(36).slice(2,9),
+        title: r.querySelector('.trk-title').value.trim(),
+        rating: parseFloat(r.querySelector('.trk-rating').value) || 0,
+        notes: r.querySelector('.trk-notes').value.trim()
+      })).filter(t=>t.title);
+
+      const overallRating = parseFloat($('albumRating').value);
+      if(isNaN(overallRating)){ showToast('Overall album rating is required.'); return false; }
+
+      newEntry = {
+        kind: 'album',
+        title, artist, genres, subgenres, year, moods,
+        rating: overallRating,
+        notes: $('albumNotes').value.trim(),
+        tracks,
+        coverUrl: currentCoverUrl
+      };
+    } else {
+      const rating = parseFloat($('songRating').value);
+      if(isNaN(rating)){ showToast('Song rating is required.'); return false; }
+      newEntry = {
+        kind: 'song',
+        subtype: songSubtype,
+        albumName: songSubtype === 'partOfAlbum' ? $('songAlbumName').value.trim() : '',
+        title, artist, genres, subgenres, year, moods,
+        rating,
+        notes: $('songNotes').value.trim(),
+        coverUrl: currentCoverUrl
+      };
+    }
+
+    let wasEditing = false;
+    if(editingId){
+      const idx = entries.findIndex(x=>x.id===editingId);
+      if(idx > -1){
+        newEntry.id = entries[idx].id;
+        newEntry.dateAdded = entries[idx].dateAdded;
+        entries[idx] = newEntry;
+      }
+      wasEditing = true;
+      editingId = null;
+      exitEditUI();
+    } else {
+      newEntry.id = (newEntry.kind==='album' ? 'alb_' : 'sng_') + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+      newEntry.dateAdded = Date.now();
+      entries.push(newEntry);
+    }
+
+    resetForm();
+    saveEntries();
+    renderCatalog();
+    showToast(wasEditing ? 'Rating updated.' : 'Added to catalog.');
+    return true;
+  }
+
+  function exitEditUI(){
+    $('commitLabel').textContent = 'TRANSFER TO CATALOG';
+    $('commitHint').textContent = 'double-click to confirm — this is deliberate, not a misclick guard for nothing';
+    $('cancelEditBtn').style.display = 'none';
+  }
+
+  $('cancelEditBtn').addEventListener('click', ()=>{
+    editingId = null;
+    exitEditUI();
+    resetForm();
+    showToast('Edit cancelled.');
+  });
+
+  function startEdit(id){
+    const e = entries.find(x=>x.id===id);
+    if(!e) return;
+    closeModal();
+    editingId = id;
+
+    entryType = e.kind === 'album' ? 'album' : 'song';
+    songSubtype = e.kind === 'song' ? (e.subtype || 'single') : 'single';
+
+    document.querySelectorAll('.deck button').forEach(b=>b.classList.toggle('active', b.dataset.view==='rate'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    $('view-rate').classList.add('active');
+
+    document.querySelectorAll('#typeToggle button').forEach(b=>b.classList.toggle('active', b.dataset.type===entryType));
+    document.querySelectorAll('#songSubToggle button').forEach(b=>b.classList.toggle('active', b.dataset.subtype===songSubtype));
+
+    updateFormMode();
+
+    $('entryTitle').value = e.title;
+    $('entryArtist').value = e.artist;
+    $('entryYear').value = e.year || '';
+    $('songAlbumName').value = (e.kind==='song' && e.subtype==='partOfAlbum') ? (e.albumName || '') : '';
+
+    const entryGenres = e.genres ? [...e.genres] : (e.genre ? [e.genre] : []);
+    entryGenres.forEach(g=>{
+      if(!tags.genres.includes(g)){ tags.genres.push(g); }
+      if(!tags.subgenres[g]) tags.subgenres[g] = [];
+    });
+    selectedGenres = entryGenres;
+    renderGenreChips();
+    const entrySubgenres = e.subgenres ? [...e.subgenres] : (e.subgenre ? [e.subgenre] : []);
+    if(entrySubgenres.length){
+      const owners = selectedGenres.length ? selectedGenres : ['Unsorted'];
+      owners.forEach(g=>{
+        if(!tags.subgenres[g]) tags.subgenres[g] = [];
+        entrySubgenres.forEach(sg=>{
+          if(!tags.subgenres[g].includes(sg)) tags.subgenres[g].push(sg);
+        });
+      });
+    }
+    saveTags();
+    selectedSubgenres = entrySubgenres;
+    renderSubgenreSelect();
+
+    selectedMoods = e.moods ? [...e.moods] : [];
+    renderMoodChips();
+
+    setCover(e.coverUrl || '', e.coverUrl ? 'Editing existing cover — replace if needed.' : 'No cover yet — fetch or paste one.');
+
+    if(e.kind === 'album'){
+      $('trackList').innerHTML = '';
+      const rows = (e.tracks && e.tracks.length) ? e.tracks : [null];
+      rows.forEach(t=> addTrackRow(t || undefined));
+      setSliderValue($('albumRating'), $('albumRatingValue'), e.rating);
+      $('albumNotes').value = e.notes || '';
+    } else {
+      setSliderValue($('songRating'), $('songRatingValue'), e.rating);
+      $('songNotes').value = e.notes || '';
+    }
+
+    $('commitLabel').textContent = 'SAVE CHANGES';
+    $('commitHint').textContent = 'double-click to confirm the update';
+    $('cancelEditBtn').style.display = 'inline-block';
+
+    showToast('Editing — make your changes and double-click Save.');
+  }
+
+  function resetForm(){
+    $('entryTitle').value = '';
+    $('entryArtist').value = '';
+    $('entryYear').value = '';
+    $('songAlbumName').value = '';
+    setSliderValue($('songRating'), $('songRatingValue'), 0);
+    $('songNotes').value = '';
+    setSliderValue($('albumRating'), $('albumRatingValue'), 0);
+    $('albumNotes').value = '';
+    selectedMoods = [];
+    renderMoodChips();
+    selectedGenres = [];
+    renderGenreChips();
+    selectedSubgenres = [];
+    $('trackList').innerHTML = '';
+    if(entryType === 'album') addTrackRow();
+    commitBtn.classList.remove('armed');
+    setCover('', 'Fill in title & artist to auto-fetch.');
+    renderSubgenreSelect();
+  }
+
+  function showToast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(()=> t.classList.remove('show'), 2200);
+  }
+
+  // ---------- catalog rendering ----------
+  function renderCatalog(){
+    const list = $('catalogList');
+    let filtered = entries.filter(e => catalogFilter === 'all' ? true : e.kind === catalogFilter);
+    filtered.sort((a,b)=>{
+      let cmp = 0;
+      if(catalogSort === 'date') cmp = a.dateAdded - b.dateAdded;
+      else if(catalogSort === 'rating') cmp = a.rating - b.rating;
+      else if(catalogSort === 'artist') cmp = a.artist.toLowerCase().localeCompare(b.artist.toLowerCase());
+      return catalogOrder === 'asc' ? cmp : -cmp;
+    });
+
+    if(filtered.length === 0){
+      list.innerHTML = '<div class="empty-note">No ratings logged yet. Head to "Rate New" to add your first entry.</div>';
+    } else {
+      list.innerHTML = filtered.map(tileHTML).join('');
+      list.querySelectorAll('.tile').forEach(tile=>{
+        tile.addEventListener('click', ()=> openModal(tile.dataset.id));
+      });
+    }
+
+    // Top albums
+    const albums = entries.filter(e=>e.kind==='album').sort((a,b)=> b.rating - a.rating);
+    $('topAlbums').innerHTML = albums.length ? albums.map((a,i)=> rankRowHTML(i+1, a.title, a.artist, a.rating, a.coverUrl)).join('')
+      : '<div class="empty-note">No albums rated yet.</div>';
+
+    // Top songs: standalone singles + individual tracks (album cuts) + album-parts
+    const songPool = [];
+    entries.filter(e=>e.kind==='song').forEach(s=> songPool.push({title:s.title, artist:s.artist, rating:s.rating, coverUrl:s.coverUrl}));
+    entries.filter(e=>e.kind==='album').forEach(alb=>{
+      (alb.tracks||[]).forEach(t=> songPool.push({title:t.title, artist:alb.artist, rating:t.rating, coverUrl:alb.coverUrl}));
+    });
+    songPool.sort((a,b)=> b.rating - a.rating);
+    $('topSongs').innerHTML = songPool.length ? songPool.map((s,i)=> rankRowHTML(i+1, s.title, s.artist, s.rating, s.coverUrl)).join('')
+      : '<div class="empty-note">No songs rated yet.</div>';
+  }
+
+  function rankRowHTML(rank, title, artist, rating, coverUrl){
+    const color = tierColor(rating);
+    const cover = coverUrl
+      ? `<img src="${escapeAttr(coverUrl)}" alt="">`
+      : `<span class="cover-placeholder">&#9835;</span>`;
+    return `<div class="rank-row">
+      <div class="rank-num">${rank}</div>
+      <div class="rank-cover">${cover}</div>
+      <div class="rank-info">
+        <div class="rank-title">${escapeHtml(title)}</div>
+        <div class="rank-artist">${escapeHtml(artist)}</div>
+      </div>
+      <div class="rank-score" style="color:${color};">${Number(rating).toFixed(1)}</div>
+    </div>`;
+  }
+
+  function tileHTML(e){
+    const color = tierColor(e.rating);
+    const cover = e.coverUrl
+      ? `<img src="${escapeAttr(e.coverUrl)}" alt="">`
+      : `<div class="cover-placeholder">&#9835;</div>`;
+    const typeLabel = e.kind === 'album' ? 'Album' : 'Song';
+    return `<div class="tile" data-id="${e.id}" style="box-shadow: inset 0 0 0 2px ${color};">
+      ${cover}
+      <div class="tile-type">${typeLabel}</div>
+      <div class="tile-badge" style="color:${color};">${Number(e.rating).toFixed(1)}</div>
+      <div class="tile-overlay">
+        <div class="tile-title">${escapeHtml(e.title)}</div>
+        <div class="tile-artist">${escapeHtml(e.artist)}</div>
+      </div>
+    </div>`;
+  }
+
+  function modalDetailHTML(e){
+    const cover = e.coverUrl
+      ? `<img src="${escapeAttr(e.coverUrl)}" alt="">`
+      : `<span class="cover-placeholder">&#9835;</span>`;
+    const moodsHTML = e.moods && e.moods.length
+      ? `<div style="margin-top:10px;">${e.moods.map(m=>`<span class="entry-tag">${escapeHtml(m)}</span>`).join('')}</div>`
+      : '';
+    if(e.kind === 'album'){
+      const tracksHTML = (e.tracks||[]).map(t=>`
+        <div class="track-item">
+          <div>
+            <div class="t-name">${escapeHtml(t.title)}</div>
+            ${t.notes ? `<div class="t-notes">${escapeHtml(t.notes)}</div>` : ''}
+          </div>
+          ${meterHTML(t.rating)}
+        </div>`).join('');
+      return `
+        <button class="modal-close" id="modalCloseBtn">&times;</button>
+        <div class="modal-cover">${cover}</div>
+        <div class="modal-title"><span class="entry-tag">Album</span>${escapeHtml(e.title)}</div>
+        <div class="modal-sub">${escapeHtml(e.artist)}${e.year ? ' &middot; ' + escapeHtml(e.year) : ''}${genreDisplay(e) ? ' &middot; ' + escapeHtml(genreDisplay(e)) : ''}${subgenreDisplay(e) ? ' &middot; ' + escapeHtml(subgenreDisplay(e)) : ''}</div>
+        <button type="button" class="btn-mini" id="editEntryBtn" style="margin-top:10px;">Edit Rating</button>
+        <button type="button" class="btn-mini btn-danger" id="deleteEntryBtn" style="margin-top:10px;">Delete</button>
+        <div style="margin-top:12px;">${meterHTML(e.rating)}</div>
+        ${moodsHTML}
+        ${e.notes ? `<div class="entry-notes" style="margin-top:12px;"><strong>Verdict:</strong> ${escapeHtml(e.notes)}</div>` : ''}
+        <h3 class="sub-title" style="margin-top:18px;">Tracklist</h3>
+        ${tracksHTML || '<div class="empty-note">No tracks logged.</div>'}
+      `;
+    } else {
+      const subLabel = e.subtype === 'partOfAlbum' ? (e.albumName ? 'from ' + e.albumName : 'Album Track') : 'Single';
+      return `
+        <button class="modal-close" id="modalCloseBtn">&times;</button>
+        <div class="modal-cover">${cover}</div>
+        <div class="modal-title"><span class="entry-tag">Song</span>${escapeHtml(e.title)}</div>
+        <div class="modal-sub">${escapeHtml(e.artist)} &middot; ${escapeHtml(subLabel)}${e.year ? ' &middot; ' + escapeHtml(e.year) : ''}${genreDisplay(e) ? ' &middot; ' + escapeHtml(genreDisplay(e)) : ''}${subgenreDisplay(e) ? ' &middot; ' + escapeHtml(subgenreDisplay(e)) : ''}</div>
+        <button type="button" class="btn-mini" id="editEntryBtn" style="margin-top:10px;">Edit Rating</button>
+        <button type="button" class="btn-mini btn-danger" id="deleteEntryBtn" style="margin-top:10px;">Delete</button>
+        <div style="margin-top:12px;">${meterHTML(e.rating)}</div>
+        ${moodsHTML}
+        ${e.notes ? `<div class="entry-notes" style="margin-top:12px;">${escapeHtml(e.notes)}</div>` : '<div class="empty-note" style="margin-top:12px;">No notes.</div>'}
+      `;
+    }
+  }
+
+  function openModal(id){
+    const e = entries.find(x=>x.id === id);
+    if(!e) return;
+    $('modalContent').innerHTML = modalDetailHTML(e);
+    $('modalOverlay').classList.add('show');
+    $('modalCloseBtn').addEventListener('click', closeModal);
+    $('editEntryBtn').addEventListener('click', ()=> startEdit(id));
+    $('deleteEntryBtn').addEventListener('click', ()=> deleteEntry(id));
+  }
+  function deleteEntry(id){
+    const e = entries.find(x=>x.id === id);
+    if(!e) return;
+    if(!confirm('Delete "' + e.title + '" permanently? This can\'t be undone.')) return;
+    entries = entries.filter(x=>x.id !== id);
+    saveEntries();
+    closeModal();
+    renderCatalog();
+    showToast('Rating deleted.');
+  }
+  function closeModal(){
+    $('modalOverlay').classList.remove('show');
+    $('modalContent').innerHTML = '';
+  }
+
+  function entryCardHTML(e){
+    const color = tierColor(e.rating);
+    if(e.kind === 'album'){
+      const tracksHTML = (e.tracks||[]).map(t=>`
+        <div class="track-item">
+          <div>
+            <div class="t-name">${escapeHtml(t.title)}</div>
+            ${t.notes ? `<div class="t-notes">${escapeHtml(t.notes)}</div>` : ''}
+          </div>
+          ${meterHTML(t.rating)}
+        </div>`).join('');
+      const albumCover = e.coverUrl
+        ? `<img src="${escapeAttr(e.coverUrl)}" alt="">`
+        : `<span class="cover-placeholder">&#9835;</span>`;
+      return `<div class="entry-card" style="border-left-color:${color};">
+        <div class="entry-top">
+          <div class="entry-main">
+            <div class="entry-cover">${albumCover}</div>
+            <div class="entry-title-block">
+              <div class="entry-title"><span class="entry-tag">Album</span>${escapeHtml(e.title)}</div>
+              <div class="entry-sub">${escapeHtml(e.artist)}${e.year ? ' &middot; ' + escapeHtml(e.year) : ''}${genreDisplay(e) ? ' &middot; ' + escapeHtml(genreDisplay(e)) : ''}${subgenreDisplay(e) ? ' &middot; ' + escapeHtml(subgenreDisplay(e)) : ''}</div>
+            </div>
+          </div>
+          ${meterHTML(e.rating)}
+          <span class="caret">&#9656;</span>
+        </div>
+        <div class="entry-detail">
+          ${e.notes ? `<div class="entry-notes"><strong>Verdict:</strong> ${escapeHtml(e.notes)}</div>` : ''}
+          ${e.moods && e.moods.length ? `<div style="margin-top:8px;">${e.moods.map(m=>`<span class="entry-tag">${escapeHtml(m)}</span>`).join('')}</div>` : ''}
+          <div style="margin-top:10px;">${tracksHTML || '<div class="empty-note">No tracks logged.</div>'}</div>
+        </div>
+      </div>`;
+    } else {
+      const subLabel = e.subtype === 'partOfAlbum' ? (e.albumName ? 'from ' + e.albumName : 'Album Track') : 'Single';
+      const songCover = e.coverUrl
+        ? `<img src="${escapeAttr(e.coverUrl)}" alt="">`
+        : `<span class="cover-placeholder">&#9835;</span>`;
+      return `<div class="entry-card" style="border-left-color:${color};">
+        <div class="entry-top">
+          <div class="entry-main">
+            <div class="entry-cover">${songCover}</div>
+            <div class="entry-title-block">
+              <div class="entry-title"><span class="entry-tag">Song</span>${escapeHtml(e.title)}</div>
+              <div class="entry-sub">${escapeHtml(e.artist)} &middot; ${escapeHtml(subLabel)}${e.year ? ' &middot; ' + escapeHtml(e.year) : ''}${genreDisplay(e) ? ' &middot; ' + escapeHtml(genreDisplay(e)) : ''}${subgenreDisplay(e) ? ' &middot; ' + escapeHtml(subgenreDisplay(e)) : ''}</div>
+            </div>
+          </div>
+          ${meterHTML(e.rating)}
+          <span class="caret">&#9656;</span>
+        </div>
+        <div class="entry-detail">
+          ${e.notes ? `<div class="entry-notes">${escapeHtml(e.notes)}</div>` : '<div class="empty-note">No notes.</div>'}
+          ${e.moods && e.moods.length ? `<div style="margin-top:8px;">${e.moods.map(m=>`<span class="entry-tag">${escapeHtml(m)}</span>`).join('')}</div>` : ''}
+        </div>
+      </div>`;
+    }
+  }
+
+  // ---------- search ----------
+  function runSearch(){ renderSearch($('searchInput').value.trim().toLowerCase()); }
+  $('searchInput').addEventListener('input', runSearch);
+
+  function passesSearchFilters(e){
+    if(searchGenreFilter.length){
+      const eg = e.genres || (e.genre ? [e.genre] : []);
+      if(!searchGenreFilter.some(g => eg.includes(g))) return false;
+    }
+    if(searchMoodFilter.length){
+      const em = e.moods || [];
+      if(!searchMoodFilter.some(m => em.includes(m))) return false;
+    }
+    return true;
+  }
+
+  function renderSearchFilterOptions(){
+    const gWrap = $('searchGenreOptions');
+    gWrap.innerHTML = '';
+    tags.genres.forEach(g=>{
+      const opt = document.createElement('label');
+      opt.className = 'multiselect-option' + (searchGenreFilter.includes(g) ? ' checked' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = searchGenreFilter.includes(g);
+      cb.addEventListener('change', ()=>{
+        if(cb.checked){ if(!searchGenreFilter.includes(g)) searchGenreFilter.push(g); }
+        else { searchGenreFilter = searchGenreFilter.filter(x=>x!==g); }
+        opt.classList.toggle('checked', cb.checked);
+        updateSearchFilterLabels();
+        runSearch();
+      });
+      opt.appendChild(cb);
+      opt.appendChild(document.createTextNode(g));
+      gWrap.appendChild(opt);
+    });
+
+    const mWrap = $('searchMoodOptions');
+    mWrap.innerHTML = '';
+    tags.moods.forEach(m=>{
+      const opt = document.createElement('label');
+      opt.className = 'multiselect-option' + (searchMoodFilter.includes(m) ? ' checked' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = searchMoodFilter.includes(m);
+      cb.addEventListener('change', ()=>{
+        if(cb.checked){ if(!searchMoodFilter.includes(m)) searchMoodFilter.push(m); }
+        else { searchMoodFilter = searchMoodFilter.filter(x=>x!==m); }
+        opt.classList.toggle('checked', cb.checked);
+        updateSearchFilterLabels();
+        runSearch();
+      });
+      opt.appendChild(cb);
+      opt.appendChild(document.createTextNode(m));
+      mWrap.appendChild(opt);
+    });
+
+    updateSearchFilterLabels();
+  }
+  function updateSearchFilterLabels(){
+    $('searchGenreTriggerLabel').textContent = searchGenreFilter.length ? searchGenreFilter.join(', ') : 'Filter by genre...';
+    $('searchMoodTriggerLabel').textContent = searchMoodFilter.length ? searchMoodFilter.join(', ') : 'Filter by mood...';
+    $('clearSearchFiltersBtn').style.display = (searchGenreFilter.length || searchMoodFilter.length) ? 'inline-block' : 'none';
+  }
+  $('searchGenreTrigger').addEventListener('click', (e)=>{
+    e.stopPropagation();
+    $('searchGenreMultiselect').classList.toggle('open');
+  });
+  $('searchMoodTrigger').addEventListener('click', (e)=>{
+    e.stopPropagation();
+    $('searchMoodMultiselect').classList.toggle('open');
+  });
+  document.addEventListener('click', (e)=>{
+    const gms = $('searchGenreMultiselect');
+    if(gms.classList.contains('open') && !gms.contains(e.target)) gms.classList.remove('open');
+    const mms = $('searchMoodMultiselect');
+    if(mms.classList.contains('open') && !mms.contains(e.target)) mms.classList.remove('open');
+  });
+  $('clearSearchFiltersBtn').addEventListener('click', ()=>{
+    searchGenreFilter = [];
+    searchMoodFilter = [];
+    renderSearchFilterOptions();
+    runSearch();
+  });
+
+  function renderSearch(query){
+    const container = $('searchResults');
+    const hasQuery = !!query;
+    const hasFilters = searchGenreFilter.length > 0 || searchMoodFilter.length > 0;
+    if(!hasQuery && !hasFilters){ container.innerHTML = ''; return; }
+
+    const results = [];
+    entries.forEach(e=>{
+      if(!passesSearchFilters(e)) return;
+      if(e.kind === 'album'){
+        const albumMatches = !hasQuery || e.title.toLowerCase().includes(query) || e.artist.toLowerCase().includes(query);
+        if(albumMatches){
+          results.push({type:'album-full', entry:e});
+        } else {
+          (e.tracks||[]).forEach(t=>{
+            if(t.title.toLowerCase().includes(query)){
+              results.push({type:'track-only', track:t, artist:e.artist, albumTitle:e.title, coverUrl:e.coverUrl});
+            }
+          });
+        }
+      } else {
+        const songMatches = !hasQuery || e.title.toLowerCase().includes(query) || e.artist.toLowerCase().includes(query);
+        if(songMatches){
+          results.push({type:'song-full', entry:e});
+        }
+      }
+    });
+
+    if(results.length === 0){
+      container.innerHTML = '<div class="empty-note">No matches yet. Try different terms or filters.</div>';
+      return;
+    }
+
+    container.innerHTML = results.map(r=>{
+      if(r.type === 'album-full') return entryCardHTML(r.entry);
+      if(r.type === 'song-full') return entryCardHTML(r.entry);
+      // track-only: show just this song's rating, nothing else from the album
+      const color = tierColor(r.track.rating);
+      const trackCover = r.coverUrl
+        ? `<img src="${escapeAttr(r.coverUrl)}" alt="">`
+        : `<span class="cover-placeholder">&#9835;</span>`;
+      return `<div class="entry-card" style="border-left-color:${color};">
+        <div class="entry-top" style="cursor:default;">
+          <div class="entry-main">
+            <div class="entry-cover">${trackCover}</div>
+            <div class="entry-title-block">
+              <div class="entry-title"><span class="entry-tag">Song</span>${escapeHtml(r.track.title)}</div>
+              <div class="entry-sub">${escapeHtml(r.artist)} &middot; from ${escapeHtml(r.albumTitle)}</div>
+            </div>
+          </div>
+          ${meterHTML(r.track.rating)}
+        </div>
+        ${r.track.notes ? `<div class="entry-notes" style="margin-top:8px;">${escapeHtml(r.track.notes)}</div>` : ''}
+      </div>`;
+    }).join('');
+
+    container.querySelectorAll('.entry-card').forEach(card=>{
+      const top = card.querySelector('.entry-top');
+      if(top && top.style.cursor !== 'default'){
+        top.addEventListener('click', ()=> card.classList.toggle('open'));
+      }
+    });
+  }
+
+  // ---------- init ----------
+  wireRatingSlider($('songRating'), $('songRatingValue'));
+  wireRatingSlider($('albumRating'), $('albumRatingValue'));
+  updateFormMode();
+  loadData();
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
